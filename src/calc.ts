@@ -28,7 +28,7 @@ function toPoint(diff: number, rounding: Rounding): number {
 
 export type GameResult = {
   playerId: string;
-  seat: number; // 0 = 東 … 3 = 北
+  seat: number; // results の中での並び順（同点のときに早い方が上）
   score: number;
   rank: number; // 1〜4
   point: number;
@@ -36,7 +36,7 @@ export type GameResult = {
 
 /**
  * 半荘の順位とポイント。
- * 同点は座順が早い人（起家に近い人）を上にする。
+ * 同点は results の並び順が早い人を上にする（入力画面で、同点のときに選んでもらった順）。
  * 2〜4 着は計算どおり、トップは合計が 0 になるように決める（端数の誤差もトップが持つ）。
  */
 export function scoreGame(game: Game, rules: Rules): GameResult[] {

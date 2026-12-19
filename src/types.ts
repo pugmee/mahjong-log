@@ -17,7 +17,7 @@ export type Rules = {
 
 export type Player = { id: string; name: string };
 
-/** 1 回の半荘。results は座順（東・南・西・北）で 4 人 */
+/** 1 回の半荘。results は 4 人。同点のときは並び順が早い人を上の順位にする */
 export type Game = {
   id: string;
   createdAt: number;

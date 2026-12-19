@@ -7,8 +7,6 @@ import { rulesSummary } from '../rules';
 import type { Update } from '../store';
 import type { AppData, Game, Session } from '../types';
 
-const WINDS = ['東', '南', '西', '北'];
-
 type Props = { data: AppData; update: Update; session: Session; onBack: () => void };
 
 export function SessionView({ data, update, session, onBack }: Props) {
@@ -140,7 +138,7 @@ function GameForm({
   onCancel: () => void;
   onDelete?: () => void;
 }) {
-  // 新しい半荘は前の半荘と同じ4人・同じ席順を選んだ状態で、点数は空にしておく
+  // 新しい半荘は前の半荘と同じ4人を選んだ状態で、点数は空にしておく
   const [seats, setSeats] = useState<string[]>(() => {
     const prev = initial?.results.map((r) => r.playerId) ?? session.playerIds.slice(0, 4);
     return prev.filter((id) => session.playerIds.includes(id));
@@ -149,6 +147,10 @@ function GameForm({
     isEdit && initial ? Object.fromEntries(initial.results.map((r) => [r.playerId, String(r.score)])) : {},
   );
   const [notice, setNotice] = useState('');
+  // 同点のとき、上の順位にすると選んだ順（直すときは、保存してある並び順＝前に決めた順位）
+  const [tieOrder, setTieOrder] = useState<string[]>(() =>
+    isEdit && initial ? initial.results.map((r) => r.playerId) : [],
+  );
 
   const total = session.rules.startPoints * 4;
   const parse = (s: string | undefined) => {
@@ -164,16 +166,33 @@ function GameForm({
   const scoreOf = (id: string) => (id === autoId ? autoScore : parse(scores[id]));
 
   const complete = seats.length === 4 && seats.every((id) => scoreOf(id) !== null);
+
+  // 同点の人たち（2人以上で同じ点数）
+  const tieGroups = complete
+    ? [...new Set(seats.map((id) => scoreOf(id)!))]
+        .map((score) => ({ score, ids: seats.filter((id) => scoreOf(id) === score) }))
+        .filter((g) => g.ids.length > 1)
+        .sort((a, b) => b.score - a.score)
+    : [];
+  const tieRank = (id: string) => (tieOrder.includes(id) ? tieOrder.indexOf(id) : Infinity);
+  // それぞれの同点グループで、最後の1人以外の順番が決まっていればよい
+  const tiesDecided = tieGroups.every((g) => g.ids.filter((id) => tieOrder.includes(id)).length >= g.ids.length - 1);
+
+  // 保存する並び順：点数の高い順、同点は選んだ順。計算（scoreGame）は並び順が早い人を同点の上位にする
+  const ordered = [...seats].sort((a, b) => scoreOf(b)! - scoreOf(a)! || tieRank(a) - tieRank(b));
   const game: Game | null = complete
     ? {
         // 新しい半荘の id と時刻は保存するときに決める
         id: isEdit && initial ? initial.id : '',
         createdAt: isEdit && initial ? initial.createdAt : 0,
-        results: seats.map((playerId) => ({ playerId, score: scoreOf(playerId)! })),
+        results: ordered.map((playerId) => ({ playerId, score: scoreOf(playerId)! })),
       }
     : null;
   const gap = game ? scoreGap(game, session.rules) : 0;
-  const preview = game && gap === 0 ? scoreGame(game, session.rules) : null;
+  const preview = game && gap === 0 && tiesDecided ? scoreGame(game, session.rules) : null;
+
+  const tapTie = (id: string) =>
+    setTieOrder(tieOrder.includes(id) ? tieOrder.filter((x) => x !== id) : [...tieOrder, id]);
 
   const save = () => {
     if (game) onSave({ ...game, id: game.id || newId(), createdAt: game.createdAt || Date.now() });
@@ -204,17 +223,13 @@ function GameForm({
       <h2>{isEdit ? '半荘を直す' : `${session.games.length + 1}半荘目を入力`}</h2>
 
       <div>
-        <div className="label">打つ4人をタップ（タップした順に 東・南・西・北）</div>
+        <div className="label">打つ4人をタップ</div>
         <div className="chips">
-          {session.playerIds.map((id) => {
-            const seat = seats.indexOf(id);
-            return (
-              <button key={id} type="button" className={seat >= 0 ? 'chip on' : 'chip'} onClick={() => tap(id)}>
-                {seat >= 0 ? `${WINDS[seat]} ` : ''}
-                {name(id)}
-              </button>
-            );
-          })}
+          {session.playerIds.map((id) => (
+            <button key={id} type="button" className={seats.includes(id) ? 'chip on' : 'chip'} onClick={() => tap(id)}>
+              {name(id)}
+            </button>
+          ))}
         </div>
         {notice && <p className="warn">{notice}</p>}
       </div>
@@ -224,11 +239,10 @@ function GameForm({
           <p className="muted">
             終わったときの持ち点（合計 {total.toLocaleString()} 点）。3人分入れると、残りの1人は自動で入ります。
           </p>
-          {seats.map((id, i) => {
+          {seats.map((id) => {
             const isAuto = id === autoId;
             return (
               <div key={id} className="seat">
-                <b>{WINDS[i]}</b>
                 <span className="seat-name">{name(id)}</span>
                 <div className="row" style={{ flexWrap: 'nowrap', gap: 4 }}>
                   <button type="button" className="btn sub small" onClick={() => flipSign(id)} title="マイナスにする">
@@ -250,6 +264,32 @@ function GameForm({
       )}
 
       {seats.length > 0 && seats.length < 4 && <p className="muted">あと{4 - seats.length}人選んでください。</p>}
+      {gap === 0 &&
+        tieGroups.map((g) => {
+          const picked = g.ids.filter((id) => tieOrder.includes(id)).sort((a, b) => tieRank(a) - tieRank(b));
+          const decided = picked.length >= g.ids.length - 1;
+          return (
+            <div key={g.score} className="warn">
+              <div>
+                {g.ids.map(name).join('・')} が同点（{g.score.toLocaleString()}点）です。
+                {decided ? '順位：' : '上の順位にする人から順にタップしてください。'}
+                {decided &&
+                  [...picked, ...g.ids.filter((id) => !picked.includes(id))].map(name).join(' → ')}
+              </div>
+              <div className="chips" style={{ marginTop: 6, marginBottom: 0 }}>
+                {g.ids.map((id) => {
+                  const n = picked.indexOf(id);
+                  return (
+                    <button key={id} type="button" className={n >= 0 ? 'chip on' : 'chip'} onClick={() => tapTie(id)}>
+                      {n >= 0 ? `${n + 1}. ` : ''}
+                      {name(id)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       {game && gap !== 0 && (
         <p className="warn">
           合計が {Math.abs(gap).toLocaleString()} 点{gap > 0 ? '多い' : '少ない'}です。
