@@ -74,7 +74,10 @@ export type SessionTotal = {
   chips: number;
   /** 人とのやりとり（円・100円単位）。ポイント × レート + チップ。全員の合計は 0 */
   play: number;
-  /** 場代の負担（円・100円単位）。場代の合計 ÷ 半荘数 ÷ 4 × 打った半荘数 */
+  /**
+   * 場代の負担（円・100円単位）。場代の合計 ÷ 半荘数 ÷ 4 × 打った半荘数。
+   * 全員の合計は場代とぴったり同じ（丸めのずれは、いちばん多く打った人で調整）
+   */
   fee: number;
   /** 収支（円）＝ やりとり − 場代 */
   money: number;
@@ -105,6 +108,13 @@ export function sessionTotals(session: Session): SessionTotal[] {
   if (diff !== 0 && rows.length > 0) {
     const top = rows.reduce((a, b) => (b.raw > a.raw ? b : a));
     top.play -= diff;
+  }
+
+  // 場代の負担の合計が、実際の場代とぴったり同じになるように、いちばん多く打った人で調整する
+  const feeDiff = rows.reduce((s, r) => s + r.fee, 0) - session.fee;
+  if (feeDiff !== 0 && session.games.length > 0) {
+    const most = rows.reduce((a, b) => (b.games > a.games ? b : a));
+    most.fee -= feeDiff;
   }
 
   return rows.map(({ raw: _raw, ...r }) => ({ ...r, money: r.play - r.fee }));

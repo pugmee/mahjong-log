@@ -482,7 +482,6 @@ function Settlement({
   const totals = sessionTotals(session);
   const chipSum = session.playerIds.reduce((s, id) => s + (session.chips[id] ?? 0), 0);
   const { rate, chipValue } = session.rules;
-  const feeTotal = totals.reduce((s, t) => s + t.fee, 0);
 
   return (
     <section className="card">
@@ -554,14 +553,9 @@ function Settlement({
       </div>
       <p className="muted">
         やりとり ＝ ポイント × {rate}円 ＋ チップ × {chipValue}円 を{YEN_UNIT}円単位に四捨五入（端数のずれはトップで調整）。
-        {session.fee > 0 && ` 収支 ＝ やりとり − 場代（場代も${YEN_UNIT}円単位）。`}
+        {session.fee > 0 &&
+          ` 収支 ＝ やりとり − 場代。場代も${YEN_UNIT}円単位で、合計が場代とぴったり合うように、いちばん多く打った人で調整します。`}
       </p>
-      {session.fee > 0 && feeTotal !== session.fee && (
-        <p className="muted">
-          場代の負担の合計は {feeTotal.toLocaleString()}円です（丸めのため、場代 {session.fee.toLocaleString()}円 と{' '}
-          {Math.abs(feeTotal - session.fee).toLocaleString()}円ずれています）。
-        </p>
-      )}
 
       <Transfers totals={totals.map((t) => ({ id: t.playerId, play: t.play }))} name={name} />
     </section>
