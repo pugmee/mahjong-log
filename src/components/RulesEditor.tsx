@@ -1,17 +1,6 @@
+import { NumberField } from './NumberField';
 import { RATE_PRESETS, ROUNDING, UMA_PRESETS } from '../rules';
 import type { Rules } from '../types';
-
-function NumberInput({ value, onChange, step = 1 }: { value: number; onChange: (n: number) => void; step?: number }) {
-  return (
-    <input
-      type="number"
-      inputMode="numeric"
-      step={step}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value) || 0)}
-    />
-  );
-}
 
 /** ルールの設定。持ち点・返し・ウマ・端数・レート・チップ */
 export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: Rules) => void }) {
@@ -23,11 +12,11 @@ export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: R
       <div className="grid2">
         <label>
           持ち点
-          <NumberInput value={rules.startPoints} step={1000} onChange={(n) => set({ startPoints: n })} />
+          <NumberField value={rules.startPoints} emptyValue={0} placeholder="0" onChange={(n) => set({ startPoints: n ?? 0 })} />
         </label>
         <label>
           返し
-          <NumberInput value={rules.returnPoints} step={1000} onChange={(n) => set({ returnPoints: n })} />
+          <NumberField value={rules.returnPoints} emptyValue={0} placeholder="0" onChange={(n) => set({ returnPoints: n ?? 0 })} />
         </label>
       </div>
       <p className="muted">オカ：トップに {oka > 0 ? '+' : ''}{oka} ポイント</p>
@@ -49,9 +38,12 @@ export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: R
           {rules.uma.map((u, i) => (
             <label key={i}>
               {i + 1}着
-              <NumberInput
+              <NumberField
+                signed
                 value={u}
-                onChange={(n) => set({ uma: rules.uma.map((x, j) => (j === i ? n : x)) as Rules['uma'] })}
+                emptyValue={0}
+                placeholder="0"
+                onChange={(n) => set({ uma: rules.uma.map((x, j) => (j === i ? (n ?? 0) : x)) as Rules['uma'] })}
               />
             </label>
           ))}
@@ -86,14 +78,32 @@ export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: R
             </button>
           ))}
         </div>
+        <label style={{ maxWidth: 240 }}>
+          1ポイントあたり（円）
+          <NumberField value={rules.rate} emptyValue={0} placeholder="0" onChange={(n) => set({ rate: n ?? 0 })} />
+        </label>
+      </div>
+
+      <div>
+        <div className="label">チップ</div>
         <div className="grid2">
           <label>
-            1ポイントあたり（円）
-            <NumberInput value={rules.rate} onChange={(n) => set({ rate: n })} />
+            最初の枚数（1人あたり）
+            <NumberField
+              value={rules.startChips}
+              emptyValue={0}
+              placeholder="0"
+              onChange={(n) => set({ startChips: n ?? 0 })}
+            />
           </label>
           <label>
-            チップ1枚（円）
-            <NumberInput value={rules.chipValue} step={50} onChange={(n) => set({ chipValue: n })} />
+            1枚あたり（円）
+            <NumberField
+              value={rules.chipValue}
+              emptyValue={0}
+              placeholder="0"
+              onChange={(n) => set({ chipValue: n ?? 0 })}
+            />
           </label>
         </div>
       </div>

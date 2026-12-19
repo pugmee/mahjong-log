@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { fmtPoint, fmtYen, newId, scoreGame, scoreGap, sessionTotals, YEN_UNIT } from '../calc';
+import { NumberField } from '../components/NumberField';
 import { PlayerPicker } from '../components/PlayerPicker';
 import { RulesEditor } from '../components/RulesEditor';
 import { rulesSummary } from '../rules';
@@ -480,34 +481,50 @@ function Settlement({
   patch: (p: Partial<Session>) => void;
 }) {
   const totals = sessionTotals(session);
-  const chipSum = session.playerIds.reduce((s, id) => s + (session.chips[id] ?? 0), 0);
-  const { rate, chipValue } = session.rules;
+  const { rate, chipValue, startChips } = session.rules;
+  // 終わったときの枚数の合計は「人数 × 最初の枚数」になるはず（入っていない人は最初の枚数のまま）
+  const chipsTotal = session.playerIds.reduce((s, id) => s + (session.chipsEnd[id] ?? startChips), 0);
+  const chipsExpected = session.playerIds.length * startChips;
+
+  const setChipsEnd = (id: string, n: number | null) => {
+    const next = { ...session.chipsEnd };
+    if (n === null) delete next[id];
+    else next[id] = n;
+    patch({ chipsEnd: next });
+  };
 
   return (
     <section className="card">
       <h2>チップ・精算</h2>
+      <div className="label">終わったときのチップの枚数（最初は1人 {startChips} 枚）</div>
       <div className="grid4">
-        {session.playerIds.map((id) => (
-          <label key={id}>
-            {name(id)} のチップ（枚）
-            <input
-              type="number"
-              inputMode="numeric"
-              value={session.chips[id] ?? 0}
-              onChange={(e) => patch({ chips: { ...session.chips, [id]: Number(e.target.value) || 0 } })}
-            />
-          </label>
-        ))}
+        {session.playerIds.map((id) => {
+          const end = session.chipsEnd[id];
+          const diff = end === undefined ? null : end - startChips;
+          return (
+            <label key={id}>
+              <span>
+                {name(id)}
+                {diff !== null && (
+                  <span className={diff >= 0 ? 'plus' : 'minus'}>
+                    （{diff > 0 ? '+' : ''}
+                    {diff}枚）
+                  </span>
+                )}
+              </span>
+              <NumberField value={end ?? null} placeholder={String(startChips)} onChange={(n) => setChipsEnd(id, n)} />
+            </label>
+          );
+        })}
       </div>
-      {chipSum !== 0 && <p className="warn">チップの合計が {chipSum > 0 ? '+' : ''}{chipSum} 枚です（ふつうは 0）。</p>}
+      {chipsTotal !== chipsExpected && (
+        <p className="warn">
+          チップの合計が {chipsTotal} 枚です（{session.playerIds.length}人 × {startChips}枚 ＝ {chipsExpected}枚 になるはず）。
+        </p>
+      )}
       <label style={{ maxWidth: 240 }}>
         場代の合計（円）
-        <input
-          type="number"
-          inputMode="numeric"
-          value={session.fee}
-          onChange={(e) => patch({ fee: Number(e.target.value) || 0 })}
-        />
+        <NumberField value={session.fee} emptyValue={0} placeholder="0" onChange={(n) => patch({ fee: n ?? 0 })} />
       </label>
       {session.fee > 0 && (
         <p className="muted">

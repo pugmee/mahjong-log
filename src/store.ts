@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import type { AppData, Rules } from './types';
+import type { AppData, Rules, Session } from './types';
 
+// 保存場所の名前。変えると今までの記録が読めなくなるので、データの形が変わってもこのままにする
 const STORAGE_KEY = 'mahjong-log/v1';
 
 export const DEFAULT_RULES: Rules = {
@@ -11,15 +12,46 @@ export const DEFAULT_RULES: Rules = {
   rounding: 'none',
   rate: 50,
   chipValue: 100,
+  startChips: 20,
 };
 
-const emptyData = (): AppData => ({ version: 1, players: [], sessions: [], defaultRules: DEFAULT_RULES });
+const emptyData = (): AppData => ({ version: 2, players: [], sessions: [], defaultRules: DEFAULT_RULES });
 
-/** 読み込んだ JSON が使えるデータか、ざっくり確かめる */
+/** 前の版（version 1）のデータ。チップは増減で持っていて、最初の枚数がなかった */
+type V1Rules = Omit<Rules, 'startChips'>;
+type V1Data = {
+  version: 1;
+  players: AppData['players'];
+  defaultRules: V1Rules;
+  sessions: (Omit<Session, 'rules' | 'chipsEnd'> & { rules: V1Rules; chips: Record<string, number> })[];
+};
+
+/** 前の版のデータを今の形に直す。チップは「最初の枚数 + 増減」を終わったときの枚数にする */
+function migrate(d: V1Data | AppData): AppData {
+  if (d.version === 2) return d;
+  const start = DEFAULT_RULES.startChips;
+  return {
+    version: 2,
+    players: d.players,
+    defaultRules: { ...d.defaultRules, startChips: start },
+    sessions: d.sessions.map(({ chips, ...s }) => ({
+      ...s,
+      rules: { ...s.rules, startChips: start },
+      chipsEnd: Object.fromEntries(
+        Object.entries(chips)
+          .filter(([, n]) => n !== 0)
+          .map(([id, n]) => [id, start + n]),
+      ),
+    })),
+  };
+}
+
+/** 読み込んだ JSON が使えるデータか、ざっくり確かめて今の形にする */
 export function parseData(text: string): AppData | null {
   try {
-    const d = JSON.parse(text) as AppData;
-    if (d.version === 1 && Array.isArray(d.players) && Array.isArray(d.sessions) && d.defaultRules) return d;
+    const d = JSON.parse(text) as V1Data | AppData;
+    if ((d.version === 1 || d.version === 2) && Array.isArray(d.players) && Array.isArray(d.sessions) && d.defaultRules)
+      return migrate(d);
   } catch {
     // 下で null
   }

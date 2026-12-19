@@ -17,7 +17,7 @@ export function SessionList({ data, update, onOpen }: { data: AppData; update: U
     update((d) => ({
       ...d,
       sessions: [
-        { id, date, place: place.trim(), playerIds: members, rules: d.defaultRules, games: [], chips: {}, fee: 0, memo: '' },
+        { id, date, place: place.trim(), playerIds: members, rules: d.defaultRules, games: [], chipsEnd: {}, fee: 0, memo: '' },
         ...d.sessions,
       ],
     }));

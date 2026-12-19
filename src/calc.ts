@@ -98,7 +98,8 @@ export function sessionTotals(session: Session): SessionTotal[] {
         point += r.point;
       }
     }
-    const chips = session.chips[id] ?? 0;
+    // チップの増減 ＝ 終わったときの枚数 − 最初の枚数（終わった枚数が入っていなければ 0）
+    const chips = (session.chipsEnd[id] ?? rules.startChips) - rules.startChips;
     const raw = point * rules.rate + chips * rules.chipValue;
     return { playerId: id, games, point: tidy(point), chips, raw, play: roundYen(raw), fee: roundYen(games * feePerGame) };
   });
