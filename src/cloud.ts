@@ -9,7 +9,13 @@
 // 半荘やメンバーを1件ずつ別に置くので、2人が同時に別の半荘を入れても消し合わない。
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  onAuthStateChanged,
+  signInAnonymously,
+} from 'firebase/auth';
 import {
   arrayRemove,
   arrayUnion,
@@ -44,7 +50,9 @@ function init(): { db: Firestore; signedIn: Promise<void> } {
     db = initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     });
-    const auth = getAuth(app);
+    // getAuth は Safari で、ログイン画面用の部品（別サイトの iframe）を先に読み込もうとして止まることがある。
+    // 匿名ログインしか使わないので、その部品なしで準備する
+    const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
     signedIn = new Promise((resolve, reject) => {
       const stop = onAuthStateChanged(auth, (user) => {
         if (user) {
