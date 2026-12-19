@@ -5,7 +5,7 @@ import { PlayerPicker } from '../components/PlayerPicker';
 import { RulesEditor } from '../components/RulesEditor';
 import { rulesSummary } from '../rules';
 import type { Update } from '../store';
-import type { AppData, Game, Session } from '../types';
+import type { AppData, Game, Player, Session } from '../types';
 
 type Props = { data: AppData; update: Update; session: Session; onBack: () => void };
 
@@ -17,6 +17,19 @@ export function SessionView({ data, update, session, onBack }: Props) {
   const name = (id: string) => data.players.find((p) => p.id === id)?.name ?? '?';
   const patch = (p: Partial<Session>) =>
     update((d) => ({ ...d, sessions: d.sessions.map((s) => (s.id === session.id ? { ...s, ...p } : s)) }));
+
+  // 途中から来た人を参加者に加える（名簿にいなければ名簿にも加える）
+  const addMember = (p: { id?: string; name: string }) => {
+    const id = p.id ?? newId();
+    update((d) => ({
+      ...d,
+      players: p.id ? d.players : [...d.players, { id, name: p.name }],
+      sessions: d.sessions.map((s) =>
+        s.id === session.id && !s.playerIds.includes(id) ? { ...s, playerIds: [...s.playerIds, id] } : s,
+      ),
+    }));
+    return id;
+  };
 
   const saveGame = (game: Game) => {
     const exists = session.games.some((g) => g.id === game.id);
@@ -98,6 +111,8 @@ export function SessionView({ data, update, session, onBack }: Props) {
         key={editingId ?? `new-${session.games.length}`}
         session={session}
         name={name}
+        others={data.players.filter((p) => !session.playerIds.includes(p.id))}
+        onAddMember={addMember}
         initial={editing ?? lastGame ?? null}
         isEdit={editing !== null}
         onSave={saveGame}
@@ -118,12 +133,14 @@ export function SessionView({ data, update, session, onBack }: Props) {
 
 /**
  * 半荘の入力。
- * その日の参加者から4人をタップで選ぶ（タップした順に 東・南・西・北）。
+ * その日の参加者から4人をタップで選ぶ。途中から来た人は、その場で参加者に加えられる。
  * 3人分の点数を入れると、残りの1人は合計が合うように自動で入る。
  */
 function GameForm({
   session,
   name,
+  others,
+  onAddMember,
   initial,
   isEdit,
   onSave,
@@ -132,6 +149,10 @@ function GameForm({
 }: {
   session: Session;
   name: (id: string) => string;
+  /** 名簿にいて、まだこの日の参加者になっていない人 */
+  others: Player[];
+  /** 参加者に加える。名簿にいない人は id なしで渡す。加えた人の id を返す */
+  onAddMember: (p: { id?: string; name: string }) => string;
   initial: Game | null;
   isEdit: boolean;
   onSave: (g: Game) => void;
@@ -212,6 +233,27 @@ function GameForm({
     }
   };
 
+  // 途中から来た人を参加者に加え、4人に空きがあれば選んだ状態にする
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const addAndSelect = (p: { id?: string; name: string }) => {
+    const id = onAddMember(p);
+    if (seats.length < 4) setSeats([...seats, id]);
+    setAdding(false);
+    setNotice('');
+  };
+  const addNew = () => {
+    const n = newName.trim();
+    if (!n) return;
+    if (session.playerIds.some((id) => name(id) === n)) {
+      setNotice(`${n} はもう参加者にいます。`);
+      return;
+    }
+    const existing = others.find((p) => p.name === n);
+    addAndSelect(existing ?? { name: n });
+    setNewName('');
+  };
+
   const setScore = (id: string, v: string) => setScores({ ...scores, [id]: v.replace(/[^\d-]/g, '') });
   const flipSign = (id: string) => {
     const s = (scores[id] ?? '').trim();
@@ -230,9 +272,40 @@ function GameForm({
               {name(id)}
             </button>
           ))}
+          <button type="button" className="chip add" onClick={() => setAdding(!adding)}>
+            {adding ? '閉じる' : '＋ メンバー追加'}
+          </button>
         </div>
         {notice && <p className="warn">{notice}</p>}
       </div>
+
+      {adding && (
+        <div className="addbox">
+          {others.length > 0 && (
+            <>
+              <div className="label">名簿から加える</div>
+              <div className="chips">
+                {others.map((p) => (
+                  <button key={p.id} type="button" className="chip" onClick={() => addAndSelect({ id: p.id, name: p.name })}>
+                    ＋ {p.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && addNew()}
+              placeholder="新しい人の名前"
+            />
+            <button type="button" className="btn sub" onClick={addNew}>
+              加える
+            </button>
+          </div>
+        </div>
+      )}
 
       {seats.length > 0 && (
         <>
