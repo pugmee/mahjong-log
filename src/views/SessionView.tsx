@@ -501,8 +501,10 @@ function Settlement({
         {session.playerIds.map((id) => {
           const end = session.chipsEnd[id];
           const diff = end === undefined ? null : end - startChips;
+          // 空のときは最初の枚数から増やす・減らす
+          const step = (d: number) => setChipsEnd(id, Math.max(0, (end ?? startChips) + d));
           return (
-            <label key={id}>
+            <div key={id} className="field">
               <span>
                 {name(id)}
                 {diff !== null && (
@@ -512,8 +514,25 @@ function Settlement({
                   </span>
                 )}
               </span>
-              <NumberField value={end ?? null} placeholder={String(startChips)} onChange={(n) => setChipsEnd(id, n)} />
-            </label>
+              <div className="stepper">
+                <button
+                  type="button"
+                  className="btn sub"
+                  aria-label={`${name(id)}のチップを1枚減らす`}
+                  disabled={(end ?? startChips) <= 0}
+                  onClick={() => step(-1)}>
+                  −
+                </button>
+                <NumberField value={end ?? null} placeholder={String(startChips)} onChange={(n) => setChipsEnd(id, n)} />
+                <button
+                  type="button"
+                  className="btn sub"
+                  aria-label={`${name(id)}のチップを1枚増やす`}
+                  onClick={() => step(1)}>
+                  ＋
+                </button>
+              </div>
+            </div>
           );
         })}
       </div>

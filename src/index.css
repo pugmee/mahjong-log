@@ -374,3 +374,32 @@ label.check {
 label.check input {
   width: auto;
 }
+
+/* チップの枚数：直接入れるか、−／＋で増減 */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stepper {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+.stepper input {
+  flex: 1;
+  width: 100%;
+  text-align: center;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.stepper .btn {
+  flex: none;
+  min-width: 40px;
+  padding: 0 8px;
+  font-size: 20px;
+  line-height: 1;
+  touch-action: manipulation;
+}
