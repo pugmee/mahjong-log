@@ -210,7 +210,11 @@ class Writer {
   }
   /** 送る。送り終わるのは電波があるとき。失敗したときだけ onError を呼ぶ */
   commit(onError: (e: unknown) => void) {
-    for (const b of this.batches) b.commit().catch(onError);
+    // はじめての端末では、ログインが済む前に送ると断られるので待つ
+    const batches = this.batches;
+    init()
+      .signedIn.then(() => Promise.all(batches.map((b) => b.commit())))
+      .catch(onError);
   }
 }
 
