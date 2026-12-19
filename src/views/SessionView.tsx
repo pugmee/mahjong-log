@@ -118,6 +118,11 @@ export function SessionView({ data, update, session, onBack }: Props) {
 
 // ------------------------------------------------------------ 半荘の入力
 
+/**
+ * 半荘の入力。
+ * その日の参加者から4人をタップで選ぶ（タップした順に 東・南・西・北）。
+ * 3人分の点数を入れると、残りの1人は合計が合うように自動で入る。
+ */
 function GameForm({
   session,
   name,
@@ -135,81 +140,116 @@ function GameForm({
   onCancel: () => void;
   onDelete?: () => void;
 }) {
-  // 新しい半荘は前の半荘と同じ席順で、点数は空にしておく
-  const [seats, setSeats] = useState<string[]>(
-    initial ? initial.results.map((r) => r.playerId) : session.playerIds.slice(0, 4),
+  // 新しい半荘は前の半荘と同じ4人・同じ席順を選んだ状態で、点数は空にしておく
+  const [seats, setSeats] = useState<string[]>(() => {
+    const prev = initial?.results.map((r) => r.playerId) ?? session.playerIds.slice(0, 4);
+    return prev.filter((id) => session.playerIds.includes(id));
+  });
+  const [scores, setScores] = useState<Record<string, string>>(() =>
+    isEdit && initial ? Object.fromEntries(initial.results.map((r) => [r.playerId, String(r.score)])) : {},
   );
-  const [scores, setScores] = useState<string[]>(
-    isEdit && initial ? initial.results.map((r) => String(r.score)) : ['', '', '', ''],
-  );
+  const [notice, setNotice] = useState('');
 
   const total = session.rules.startPoints * 4;
-  const parsed = scores.map((s) => (s.trim() === '' || s.trim() === '-' ? null : Number(s)));
-  const filled = parsed.filter((n): n is number => n !== null && !Number.isNaN(n));
-  const emptyCount = parsed.filter((n) => n === null).length;
-  const duplicate = new Set(seats).size !== 4 || seats.some((s) => !s);
-
-  const game: Game | null =
-    filled.length === 4 && !duplicate
-      ? {
-          // 新しい半荘の id と時刻は保存するときに決める
-          id: isEdit && initial ? initial.id : '',
-          createdAt: isEdit && initial ? initial.createdAt : 0,
-          results: seats.map((playerId, i) => ({ playerId, score: parsed[i]! })),
-        }
-      : null;
-  const save = () => {
-    if (game) onSave({ ...game, id: game.id || newId(), createdAt: game.createdAt || Date.now() });
+  const parse = (s: string | undefined) => {
+    const t = (s ?? '').trim();
+    return t === '' || t === '-' ? null : Number(t);
   };
+
+  // 空いているのが1人だけなら、その人の点数を自動で決める
+  const empty = seats.filter((id) => parse(scores[id]) === null);
+  const autoId = seats.length === 4 && empty.length === 1 ? empty[0] : null;
+  const autoScore =
+    autoId === null ? null : total - seats.filter((id) => id !== autoId).reduce((s, id) => s + parse(scores[id])!, 0);
+  const scoreOf = (id: string) => (id === autoId ? autoScore : parse(scores[id]));
+
+  const complete = seats.length === 4 && seats.every((id) => scoreOf(id) !== null);
+  const game: Game | null = complete
+    ? {
+        // 新しい半荘の id と時刻は保存するときに決める
+        id: isEdit && initial ? initial.id : '',
+        createdAt: isEdit && initial ? initial.createdAt : 0,
+        results: seats.map((playerId) => ({ playerId, score: scoreOf(playerId)! })),
+      }
+    : null;
   const gap = game ? scoreGap(game, session.rules) : 0;
   const preview = game && gap === 0 ? scoreGame(game, session.rules) : null;
 
-  const setScore = (i: number, v: string) => setScores(scores.map((s, j) => (j === i ? v : s)));
-  const flipSign = (i: number) => {
-    const s = scores[i].trim();
-    setScore(i, s.startsWith('-') ? s.slice(1) : `-${s}`);
+  const save = () => {
+    if (game) onSave({ ...game, id: game.id || newId(), createdAt: game.createdAt || Date.now() });
   };
-  // 空いている1人の点数を、合計が合うように埋める
-  const autoFill = () => {
-    const i = parsed.findIndex((n) => n === null);
-    setScore(i, String(total - filled.reduce((a, b) => a + b, 0)));
+
+  const tap = (id: string) => {
+    setNotice('');
+    if (seats.includes(id)) {
+      setSeats(seats.filter((x) => x !== id));
+      const rest = { ...scores };
+      delete rest[id];
+      setScores(rest);
+    } else if (seats.length < 4) {
+      setSeats([...seats, id]);
+    } else {
+      setNotice('もう4人選ばれています。先に、外す人をタップしてください。');
+    }
+  };
+
+  const setScore = (id: string, v: string) => setScores({ ...scores, [id]: v.replace(/[^\d-]/g, '') });
+  const flipSign = (id: string) => {
+    const s = (scores[id] ?? '').trim();
+    setScore(id, s.startsWith('-') ? s.slice(1) : `-${s}`);
   };
 
   return (
     <section className="card">
       <h2>{isEdit ? '半荘を直す' : `${session.games.length + 1}半荘目を入力`}</h2>
-      <p className="muted">終わったときの持ち点を入れてください（合計 {total.toLocaleString()} 点）。</p>
-      {WINDS.map((w, i) => (
-        <div key={w} className="seat">
-          <b>{w}</b>
-          <select value={seats[i] ?? ''} onChange={(e) => setSeats(seats.map((s, j) => (j === i ? e.target.value : s)))}>
-            <option value="">選ぶ</option>
-            {session.playerIds.map((id) => (
-              <option key={id} value={id}>
-                {name(id)}
-              </option>
-            ))}
-          </select>
-          <div className="row" style={{ flexWrap: 'nowrap', gap: 4 }}>
-            <button type="button" className="btn sub small" onClick={() => flipSign(i)} title="マイナスにする">
-              ±
-            </button>
-            <input
-              inputMode="numeric"
-              value={scores[i]}
-              onChange={(e) => setScore(i, e.target.value.replace(/[^\d-]/g, ''))}
-              placeholder="25000"
-            />
-          </div>
-        </div>
-      ))}
 
-      {duplicate && <p className="warn">同じ人が2回入っているか、選ばれていない席があります。</p>}
-      {emptyCount === 1 && !duplicate && (
-        <button className="btn sub" onClick={autoFill}>
-          残りの1人を自動で入れる
-        </button>
+      <div>
+        <div className="label">打つ4人をタップ（タップした順に 東・南・西・北）</div>
+        <div className="chips">
+          {session.playerIds.map((id) => {
+            const seat = seats.indexOf(id);
+            return (
+              <button key={id} type="button" className={seat >= 0 ? 'chip on' : 'chip'} onClick={() => tap(id)}>
+                {seat >= 0 ? `${WINDS[seat]} ` : ''}
+                {name(id)}
+              </button>
+            );
+          })}
+        </div>
+        {notice && <p className="warn">{notice}</p>}
+      </div>
+
+      {seats.length > 0 && (
+        <>
+          <p className="muted">
+            終わったときの持ち点（合計 {total.toLocaleString()} 点）。3人分入れると、残りの1人は自動で入ります。
+          </p>
+          {seats.map((id, i) => {
+            const isAuto = id === autoId;
+            return (
+              <div key={id} className="seat">
+                <b>{WINDS[i]}</b>
+                <span className="seat-name">{name(id)}</span>
+                <div className="row" style={{ flexWrap: 'nowrap', gap: 4 }}>
+                  <button type="button" className="btn sub small" onClick={() => flipSign(id)} title="マイナスにする">
+                    ±
+                  </button>
+                  <input
+                    inputMode="numeric"
+                    className={isAuto ? 'auto' : undefined}
+                    value={isAuto ? String(autoScore) : (scores[id] ?? '')}
+                    onChange={(e) => setScore(id, e.target.value)}
+                    placeholder="25000"
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {autoId && <p className="muted">{name(autoId)} の点数は自動で入れました（直すこともできます）。</p>}
+        </>
       )}
+
+      {seats.length > 0 && seats.length < 4 && <p className="muted">あと{4 - seats.length}人選んでください。</p>}
       {game && gap !== 0 && (
         <p className="warn">
           合計が {Math.abs(gap).toLocaleString()} 点{gap > 0 ? '多い' : '少ない'}です。

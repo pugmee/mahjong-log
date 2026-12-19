@@ -301,3 +301,13 @@ tfoot td {
     padding: 12px;
   }
 }
+
+.seat-name {
+  font-weight: 600;
+}
+/* 自動で入った点数 */
+input.auto {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
