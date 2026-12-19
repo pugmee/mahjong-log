@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// 麻雀成績のグループ用のルール。
+// - グループの一覧は誰も見られない（合言葉 = グループの id を知っている人だけが、そのグループを開ける）
+// - 開いた人（匿名ログイン済み）は、そのグループの記録を読み書きできる
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    // 推測されにくい長い合言葉だけを受けつける
+    function validId(gid) {
+      return gid.size() >= 20 && gid.size() <= 64;
+    }
+
+    match /groups/{gid} {
+      allow get, create, update: if signedIn() && validId(gid);
+      allow list, delete: if false;
+
+      match /{collectionName}/{docId} {
+        allow read, write: if signedIn() && validId(gid)
+          && collectionName in ['players', 'sessions', 'games'];
+      }
+    }
+  }
+}

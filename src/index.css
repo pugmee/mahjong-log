@@ -325,3 +325,52 @@ input.auto {
   flex-direction: column;
   gap: 6px;
 }
+
+/* 記録先（個人／グループ）の切り替え */
+.spacebar {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 10px 16px 0;
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.spacebar label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  white-space: nowrap;
+}
+.spacebar select {
+  font-weight: 700;
+}
+.badge {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.linkbox {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+}
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+label.check input {
+  width: auto;
+}

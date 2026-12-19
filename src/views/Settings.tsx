@@ -1,11 +1,22 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { newId } from '../calc';
 import { RulesEditor } from '../components/RulesEditor';
 import { DEFAULT_RULES, downloadBackup, parseData, type Update } from '../store';
 import type { AppData } from '../types';
 
-export function Settings({ data, update }: { data: AppData; update: Update }) {
+export function Settings({
+  data,
+  update,
+  groupSettings,
+  isGroup,
+}: {
+  data: AppData;
+  update: Update;
+  /** グループの設定（作る・参加する・招待する） */
+  groupSettings: ReactNode;
+  isGroup: boolean;
+}) {
   const [newName, setNewName] = useState('');
   const [message, setMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -27,13 +38,16 @@ export function Settings({ data, update }: { data: AppData; update: Update }) {
   const importFile = async (file: File) => {
     const parsed = parseData(await file.text());
     if (!parsed) return setMessage('このファイルは読み込めませんでした。');
-    if (!confirm('今のデータを、このファイルの内容に置きかえますか？')) return;
+    const where = isGroup ? 'このグループの記録（みんなの記録）' : '今の記録';
+    if (!confirm(`${where}を、このファイルの内容に置きかえますか？`)) return;
     update(() => parsed);
     setMessage(`読み込みました（集まり ${parsed.sessions.length} 回分）。`);
   };
 
   return (
     <>
+      {groupSettings}
+
       <section className="card">
         <h2>メンバー</h2>
         <p className="muted">名前を直すと、過去の記録の表示も変わります。記録があるメンバーは削除できません。</p>
@@ -70,7 +84,9 @@ export function Settings({ data, update }: { data: AppData; update: Update }) {
       <section className="card">
         <h2>バックアップ</h2>
         <p className="muted">
-          記録はこのブラウザの中だけに保存されています。ブラウザのデータを消すと記録も消えるので、ときどきファイルに書き出しておいてください。
+          {isGroup
+            ? 'グループの記録はネット上に保存されています。念のため、ときどきファイルに書き出しておくと安心です。'
+            : '記録はこのブラウザの中だけに保存されています。ブラウザのデータを消すと記録も消えるので、ときどきファイルに書き出しておいてください。'}
         </p>
         <div className="row">
           <button className="btn" onClick={() => downloadBackup(data)}>
