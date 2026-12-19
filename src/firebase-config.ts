@@ -5,4 +5,11 @@ import type { FirebaseOptions } from 'firebase/app';
  * この値は公開されても問題ない（誰が何をできるかは firestore.rules で決めている）。
  * null のあいだは、グループの機能は使えない。
  */
-export const firebaseConfig: FirebaseOptions | null = null;
+export const firebaseConfig: FirebaseOptions | null = {
+  apiKey: 'AIzaSyB6vt4tXDASZOjVaExfzaC4limIArYDySc',
+  authDomain: 'mahjong-log-yokohama.firebaseapp.com',
+  projectId: 'mahjong-log-yokohama',
+  storageBucket: 'mahjong-log-yokohama.firebasestorage.app',
+  messagingSenderId: '944587392925',
+  appId: '1:944587392925:web:e6417db3a9eb1c0644d174',
+};
