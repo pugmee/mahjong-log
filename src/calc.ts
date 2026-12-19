@@ -61,20 +61,31 @@ export function scoreGap(game: Game, rules: Rules): number {
   return game.results.reduce((s, r) => s + r.score, 0) - rules.startPoints * 4;
 }
 
+/** 精算の単位（円） */
+export const YEN_UNIT = 100;
+
+/** 100 円単位に四捨五入（マイナスも同じ向きで丸める） */
+const roundYen = (n: number) => Math.sign(n) * Math.round(Math.abs(n) / YEN_UNIT) * YEN_UNIT;
+
 export type SessionTotal = {
   playerId: string;
   games: number;
   point: number;
   chips: number;
-  /** 円。ポイント × レート + チップ − 場代の割り勘 */
+  /** 人とのやりとり（円・100円単位）。ポイント × レート + チップ。全員の合計は 0 */
+  play: number;
+  /** 場代の負担（円・100円単位）。場代の合計 ÷ 半荘数 ÷ 4 × 打った半荘数 */
+  fee: number;
+  /** 収支（円）＝ やりとり − 場代 */
   money: number;
 };
 
 /** 集まりの合計と精算 */
 export function sessionTotals(session: Session): SessionTotal[] {
   const { rules } = session;
-  const feeShare = session.playerIds.length > 0 ? session.fee / session.playerIds.length : 0;
-  return session.playerIds.map((id) => {
+  const feePerGame = session.games.length > 0 ? session.fee / session.games.length / 4 : 0;
+
+  const rows = session.playerIds.map((id) => {
     let games = 0;
     let point = 0;
     for (const g of session.games) {
@@ -85,14 +96,18 @@ export function sessionTotals(session: Session): SessionTotal[] {
       }
     }
     const chips = session.chips[id] ?? 0;
-    return {
-      playerId: id,
-      games,
-      point: tidy(point),
-      chips,
-      money: Math.round(point * rules.rate + chips * rules.chipValue - feeShare),
-    };
+    const raw = point * rules.rate + chips * rules.chipValue;
+    return { playerId: id, games, point: tidy(point), chips, raw, play: roundYen(raw), fee: roundYen(games * feePerGame) };
   });
+
+  // 丸めで合計が 0 にならなかった分は、いちばん勝った人で調整する
+  const diff = rows.reduce((s, r) => s + r.play, 0);
+  if (diff !== 0 && rows.length > 0) {
+    const top = rows.reduce((a, b) => (b.raw > a.raw ? b : a));
+    top.play -= diff;
+  }
+
+  return rows.map(({ raw: _raw, ...r }) => ({ ...r, money: r.play - r.fee }));
 }
 
 export type PlayerStats = {

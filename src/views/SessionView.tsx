@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { fmtPoint, fmtYen, newId, scoreGame, scoreGap, sessionTotals } from '../calc';
+import { fmtPoint, fmtYen, newId, scoreGame, scoreGap, sessionTotals, YEN_UNIT } from '../calc';
 import { PlayerPicker } from '../components/PlayerPicker';
 import { RulesEditor } from '../components/RulesEditor';
 import { rulesSummary } from '../rules';
@@ -482,6 +482,7 @@ function Settlement({
   const totals = sessionTotals(session);
   const chipSum = session.playerIds.reduce((s, id) => s + (session.chips[id] ?? 0), 0);
   const { rate, chipValue } = session.rules;
+  const feeTotal = totals.reduce((s, t) => s + t.fee, 0);
 
   return (
     <section className="card">
@@ -501,7 +502,7 @@ function Settlement({
       </div>
       {chipSum !== 0 && <p className="warn">チップの合計が {chipSum > 0 ? '+' : ''}{chipSum} 枚です（ふつうは 0）。</p>}
       <label style={{ maxWidth: 240 }}>
-        場代の合計（円・全員で割り勘）
+        場代の合計（円）
         <input
           type="number"
           inputMode="numeric"
@@ -509,6 +510,15 @@ function Settlement({
           onChange={(e) => patch({ fee: Number(e.target.value) || 0 })}
         />
       </label>
+      {session.fee > 0 && (
+        <p className="muted">
+          {session.games.length > 0
+            ? `1半荘あたり ${Math.round(session.fee / session.games.length).toLocaleString()}円（1人 ${Math.round(
+                session.fee / session.games.length / 4,
+              ).toLocaleString()}円）を、打った人で割ります。`
+            : '半荘を記録すると、打った回数に応じて割ります。'}
+        </p>
+      )}
 
       <div className="tablewrap">
         <table>
@@ -518,6 +528,8 @@ function Settlement({
               <th>半荘</th>
               <th>ポイント</th>
               <th>チップ</th>
+              <th>やりとり</th>
+              {session.fee > 0 && <th>場代</th>}
               <th>収支</th>
             </tr>
           </thead>
@@ -530,6 +542,8 @@ function Settlement({
                   <td>{t.games}</td>
                   <td className={t.point >= 0 ? 'plus' : 'minus'}>{fmtPoint(t.point)}</td>
                   <td>{t.chips > 0 ? `+${t.chips}` : t.chips}</td>
+                  <td className={t.play >= 0 ? 'plus' : 'minus'}>{fmtYen(t.play)}</td>
+                  {session.fee > 0 && <td>{t.fee ? `-${t.fee.toLocaleString()}円` : '0円'}</td>}
                   <td className={t.money >= 0 ? 'plus' : 'minus'}>
                     <b>{fmtYen(t.money)}</b>
                   </td>
@@ -539,30 +553,25 @@ function Settlement({
         </table>
       </div>
       <p className="muted">
-        収支 ＝ ポイント × {rate}円 ＋ チップ × {chipValue}円
-        {session.fee ? ` − 場代 ${Math.round(session.fee / session.playerIds.length).toLocaleString()}円` : ''}
+        やりとり ＝ ポイント × {rate}円 ＋ チップ × {chipValue}円 を{YEN_UNIT}円単位に四捨五入（端数のずれはトップで調整）。
+        {session.fee > 0 && ` 収支 ＝ やりとり − 場代（場代も${YEN_UNIT}円単位）。`}
       </p>
+      {session.fee > 0 && feeTotal !== session.fee && (
+        <p className="muted">
+          場代の負担の合計は {feeTotal.toLocaleString()}円です（丸めのため、場代 {session.fee.toLocaleString()}円 と{' '}
+          {Math.abs(feeTotal - session.fee).toLocaleString()}円ずれています）。
+        </p>
+      )}
 
-      <Transfers totals={totals.map((t) => ({ id: t.playerId, money: t.money }))} name={name} fee={session.fee} />
+      <Transfers totals={totals.map((t) => ({ id: t.playerId, play: t.play }))} name={name} />
     </section>
   );
 }
 
-/** 誰が誰にいくら払うか（なるべく少ない回数で） */
-function Transfers({
-  totals,
-  name,
-  fee,
-}: {
-  totals: { id: string; money: number }[];
-  name: (id: string) => string;
-  fee: number;
-}) {
-  // 場代は店に払うので、人どうしのやりとりからは除く
-  const share = totals.length ? fee / totals.length : 0;
-  const balance = totals.map((t) => ({ id: t.id, v: Math.round(t.money + share) }));
-  const payers = balance.filter((b) => b.v < 0).sort((a, b) => a.v - b.v);
-  const receivers = balance.filter((b) => b.v > 0).sort((a, b) => b.v - a.v);
+/** 誰が誰にいくら払うか（なるべく少ない回数で）。場代は店に払うので含めない */
+function Transfers({ totals, name }: { totals: { id: string; play: number }[]; name: (id: string) => string }) {
+  const payers = totals.filter((b) => b.play < 0).map((b) => ({ id: b.id, v: b.play })).sort((a, b) => a.v - b.v);
+  const receivers = totals.filter((b) => b.play > 0).map((b) => ({ id: b.id, v: b.play })).sort((a, b) => b.v - a.v);
 
   const lines: string[] = [];
   let i = 0;
@@ -579,7 +588,7 @@ function Transfers({
   if (lines.length === 0) return null;
   return (
     <div>
-      <div className="label">支払い（場代は別）</div>
+      <div className="label">支払い（場代は別にお店へ）</div>
       {lines.map((l) => (
         <div key={l}>{l}</div>
       ))}
