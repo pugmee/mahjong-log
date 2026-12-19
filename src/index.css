@@ -41,6 +41,10 @@ textarea {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
+  /* ホーム画面から開いたとき、時計などのステータスバーと重ならないようにする */
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
   background: var(--accent);
   color: #fff;
 }
@@ -71,6 +75,7 @@ main {
   max-width: 860px;
   margin: 0 auto;
   padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 14px;
