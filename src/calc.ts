@@ -61,10 +61,10 @@ export function scoreGap(game: Game, rules: Rules): number {
   return game.results.reduce((s, r) => s + r.score, 0) - rules.startPoints * 4;
 }
 
-/** 精算の単位（円） */
+/** 精算の単位（P） */
 export const YEN_UNIT = 100;
 
-/** 100 円単位に四捨五入（マイナスも同じ向きで丸める） */
+/** 100 P単位に四捨五入（マイナスも同じ向きで丸める） */
 const roundYen = (n: number) => Math.sign(n) * Math.round(Math.abs(n) / YEN_UNIT) * YEN_UNIT;
 
 export type SessionTotal = {
@@ -72,14 +72,14 @@ export type SessionTotal = {
   games: number;
   point: number;
   chips: number;
-  /** 人とのやりとり（円・100円単位）。ポイント × レート + チップ。全員の合計は 0 */
+  /** 人とのやりとり（P・100P単位）。ポイント × レート + チップ。全員の合計は 0 */
   play: number;
   /**
-   * 場代の負担（円・100円単位）。場代の合計 ÷ 半荘数 ÷ 4 × 打った半荘数。
+   * 場代の負担（P・100P単位）。場代の合計 ÷ 半荘数 ÷ 4 × 打った半荘数。
    * 全員の合計は場代とぴったり同じ（丸めのずれは、いちばん多く打った人で調整）
    */
   fee: number;
-  /** 収支（円）＝ やりとり − 場代 */
+  /** 収支（P）＝ やりとり − 場代 */
   money: number;
 };
 
@@ -169,5 +169,5 @@ export function playerStats(sessions: Session[], playerIds: string[]): PlayerSta
 /** +12.3 / -4.0 のような表示 */
 export const fmtPoint = (p: number) => `${p > 0 ? '+' : ''}${p.toFixed(1)}`;
 
-/** +1,200円 のような表示 */
-export const fmtYen = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('ja-JP')}円`;
+/** +1,200P のような表示 */
+export const fmtYen = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('ja-JP')}P`;

@@ -66,7 +66,7 @@ export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: R
       </div>
 
       <div>
-        <div className="label">レート（1ポイント = 1000点あたりの円）</div>
+        <div className="label">レート（1ポイント = 1000点あたりのP）</div>
         <div className="chips">
           {RATE_PRESETS.map((p) => (
             <button
@@ -79,7 +79,7 @@ export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: R
           ))}
         </div>
         <label style={{ maxWidth: 240 }}>
-          1ポイントあたり（円）
+          1ポイントあたり（P）
           <NumberField value={rules.rate} emptyValue={0} placeholder="0" onChange={(n) => set({ rate: n ?? 0 })} />
         </label>
       </div>
@@ -97,7 +97,7 @@ export function RulesEditor({ rules, onChange }: { rules: Rules; onChange: (r: R
             />
           </label>
           <label>
-            1枚あたり（円）
+            1枚あたり（P）
             <NumberField
               value={rules.chipValue}
               emptyValue={0}

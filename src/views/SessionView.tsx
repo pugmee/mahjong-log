@@ -542,15 +542,15 @@ function Settlement({
         </p>
       )}
       <label style={{ maxWidth: 240 }}>
-        場代の合計（円）
+        場代の合計（P）
         <NumberField value={session.fee} emptyValue={0} placeholder="0" onChange={(n) => patch({ fee: n ?? 0 })} />
       </label>
       {session.fee > 0 && (
         <p className="muted">
           {session.games.length > 0
-            ? `1半荘あたり ${Math.round(session.fee / session.games.length).toLocaleString()}円（1人 ${Math.round(
+            ? `1半荘あたり ${Math.round(session.fee / session.games.length).toLocaleString()}P（1人 ${Math.round(
                 session.fee / session.games.length / 4,
-              ).toLocaleString()}円）を、打った人で割ります。`
+              ).toLocaleString()}P）を、打った人で割ります。`
             : '半荘を記録すると、打った回数に応じて割ります。'}
         </p>
       )}
@@ -578,7 +578,7 @@ function Settlement({
                   <td className={t.point >= 0 ? 'plus' : 'minus'}>{fmtPoint(t.point)}</td>
                   <td>{t.chips > 0 ? `+${t.chips}` : t.chips}</td>
                   <td className={t.play >= 0 ? 'plus' : 'minus'}>{fmtYen(t.play)}</td>
-                  {session.fee > 0 && <td>{t.fee ? `-${t.fee.toLocaleString()}円` : '0円'}</td>}
+                  {session.fee > 0 && <td>{t.fee ? `-${t.fee.toLocaleString()}P` : '0P'}</td>}
                   <td className={t.money >= 0 ? 'plus' : 'minus'}>
                     <b>{fmtYen(t.money)}</b>
                   </td>
@@ -588,9 +588,9 @@ function Settlement({
         </table>
       </div>
       <p className="muted">
-        やりとり ＝ ポイント × {rate}円 ＋ チップ × {chipValue}円 を{YEN_UNIT}円単位に四捨五入（端数のずれはトップで調整）。
+        やりとり ＝ ポイント × {rate}P ＋ チップ × {chipValue}P を{YEN_UNIT}P単位に四捨五入（端数のずれはトップで調整）。
         {session.fee > 0 &&
-          ` 収支 ＝ やりとり − 場代。場代も${YEN_UNIT}円単位で、合計が場代とぴったり合うように、いちばん多く打った人で調整します。`}
+          ` 収支 ＝ やりとり − 場代。場代も${YEN_UNIT}P単位で、合計が場代とぴったり合うように、いちばん多く打った人で調整します。`}
       </p>
 
       <Transfers totals={totals.map((t) => ({ id: t.playerId, play: t.play }))} name={name} />
@@ -608,7 +608,7 @@ function Transfers({ totals, name }: { totals: { id: string; play: number }[]; n
   let j = 0;
   while (i < payers.length && j < receivers.length) {
     const amount = Math.min(-payers[i].v, receivers[j].v);
-    if (amount > 0) lines.push(`${name(payers[i].id)} → ${name(receivers[j].id)}　${amount.toLocaleString()}円`);
+    if (amount > 0) lines.push(`${name(payers[i].id)} → ${name(receivers[j].id)}　${amount.toLocaleString()}P`);
     payers[i].v += amount;
     receivers[j].v -= amount;
     if (payers[i].v === 0) i++;

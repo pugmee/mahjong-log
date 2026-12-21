@@ -9,9 +9,9 @@ export type Rules = {
   /** 順位ウマ（1着〜4着、ポイント） 例 [30, 10, -10, -30] */
   uma: [number, number, number, number];
   rounding: Rounding;
-  /** 1 ポイント（1000 点）あたりの円。点5 なら 50。0 なら精算しない */
+  /** 1 ポイント（1000 点）あたりのP。点5 なら 50。0 なら精算しない */
   rate: number;
-  /** チップ 1 枚あたりの円 */
+  /** チップ 1 枚あたりのP */
   chipValue: number;
   /** チップの最初の枚数（1 人あたり） */
   startChips: number;
@@ -37,7 +37,7 @@ export type Session = {
   games: Game[];
   /** 終わったときのチップの枚数。入っていない人は最初の枚数のまま（増減 0）とみなす */
   chipsEnd: Record<string, number>;
-  /** 場代の合計（円）。半荘の回数で割り、打った 4 人で等分 */
+  /** 場代の合計（P）。半荘の回数で割り、打った 4 人で等分 */
   fee: number;
   memo: string;
 };

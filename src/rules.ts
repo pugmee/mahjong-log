@@ -24,8 +24,8 @@ export const ROUNDING: { label: string; value: Rounding }[] = [
 
 /** ルールを1行で */
 export function rulesSummary(r: Rules): string {
-  const rate = RATE_PRESETS.find((p) => p.value === r.rate)?.label ?? `${r.rate}円/pt`;
+  const rate = RATE_PRESETS.find((p) => p.value === r.rate)?.label ?? `${r.rate}P/pt`;
   const uma = UMA_PRESETS.find((p) => p.uma.join() === r.uma.join())?.label ?? `ウマ ${r.uma.join('/')}`;
   const round = ROUNDING.find((x) => x.value === r.rounding)?.label.replace('（0.1単位）', '');
-  return `${r.startPoints}持ち${r.returnPoints}返し・${uma === 'ウマなし' ? uma : `ウマ${uma}`}・${round}・${rate}・チップ${r.startChips}枚 1枚${r.chipValue}円`;
+  return `${r.startPoints}持ち${r.returnPoints}返し・${uma === 'ウマなし' ? uma : `ウマ${uma}`}・${round}・${rate}・チップ${r.startChips}枚 1枚${r.chipValue}P`;
 }
