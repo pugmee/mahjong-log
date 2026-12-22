@@ -569,7 +569,6 @@ function Settlement({
               <th>半荘</th>
               <th>ポイント</th>
               <th>チップ</th>
-              <th>やりとり</th>
               {session.fee > 0 && <th>場代</th>}
               <th>収支</th>
             </tr>
@@ -583,7 +582,6 @@ function Settlement({
                   <td>{t.games}</td>
                   <td className={t.point >= 0 ? 'plus' : 'minus'}>{fmtPoint(t.point)}</td>
                   <td>{t.chips > 0 ? `+${t.chips}` : t.chips}</td>
-                  <td className={t.play >= 0 ? 'plus' : 'minus'}>{fmtYen(t.play)}</td>
                   {session.fee > 0 && <td>{t.fee ? `-${t.fee.toLocaleString()}P` : '0P'}</td>}
                   <td className={t.money >= 0 ? 'plus' : 'minus'}>
                     <b>{fmtYen(t.money)}</b>
@@ -594,9 +592,9 @@ function Settlement({
         </table>
       </div>
       <p className="muted">
-        やりとり ＝ ポイント × {rate}P ＋ チップ × {chipValue}P を{YEN_UNIT}P単位に四捨五入（端数のずれはトップで調整）。
+        収支 ＝ ポイント × {rate}P ＋ チップ × {chipValue}P を{YEN_UNIT}P単位に四捨五入（端数のずれはトップで調整）{session.fee > 0 ? ' − 場代' : ''}。
         {session.fee > 0 &&
-          ` 収支 ＝ やりとり − 場代。場代も${YEN_UNIT}P単位で、合計が場代とぴったり合うように、いちばん多く打った人で調整します。`}
+          ` 場代も${YEN_UNIT}P単位で、合計が場代とぴったり合うように、いちばん多く打った人で調整します。`}
       </p>
     </section>
   );
