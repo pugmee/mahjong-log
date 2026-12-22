@@ -254,6 +254,15 @@ th:first-child,
 td:first-child {
   text-align: left;
 }
+/* 横にスクロールしても、いちばん左の列（名前）は動かさない */
+.tablewrap th:first-child,
+.tablewrap td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+  box-shadow: 1px 0 0 var(--line);
+}
 tfoot td {
   font-weight: 700;
   border-top: 2px solid var(--line);
