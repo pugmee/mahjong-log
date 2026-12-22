@@ -284,7 +284,7 @@ tfoot td {
 
 .seat {
   display: grid;
-  grid-template-columns: 1fr 10em;
+  grid-template-columns: 1fr 11.5em;
   gap: 8px;
   align-items: center;
 }
@@ -302,7 +302,18 @@ tfoot td {
   }
 }
 
-.seat-name {
+/* 名前をタップすると、その人の点数の欄に入力できる（左側ぜんぶが押せる） */
+label.seat-name {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  padding: 12px 0;
+}
+/* 点数の下2けた（00）は入力しないので、横に見せておく */
+.hundreds {
+  color: var(--muted);
   font-weight: 600;
 }
 /* 自動で入った点数 */

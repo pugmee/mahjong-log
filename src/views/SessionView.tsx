@@ -166,7 +166,7 @@ function GameForm({
     return prev.filter((id) => session.playerIds.includes(id));
   });
   const [scores, setScores] = useState<Record<string, string>>(() =>
-    isEdit && initial ? Object.fromEntries(initial.results.map((r) => [r.playerId, String(r.score)])) : {},
+    isEdit && initial ? Object.fromEntries(initial.results.map((r) => [r.playerId, String(r.score / 100)])) : {},
   );
   const [notice, setNotice] = useState('');
   // 同点のとき、上の順位にすると選んだ順（直すときは、保存してある並び順＝前に決めた順位）
@@ -177,7 +177,8 @@ function GameForm({
   const total = session.rules.startPoints * 4;
   const parse = (s: string | undefined) => {
     const t = (s ?? '').trim();
-    return t === '' || t === '-' ? null : Number(t);
+    // 入力は100点単位（270 と入れたら 27000 点）
+    return t === '' || t === '-' ? null : Number(t) * 100;
   };
 
   // 空いているのが1人だけなら、その人の点数を自動で決める
@@ -311,24 +312,29 @@ function GameForm({
       {seats.length > 0 && (
         <>
           <p className="muted">
-            終わったときの持ち点（合計 {total.toLocaleString()} 点）。3人分入れると、残りの1人は自動で入ります。
+            終わったときの持ち点（合計 {total.toLocaleString()} 点）。下2けたの「00」は入れなくてOK（27000点なら 270）。名前をタップすると、その人の欄に入力できます。3人分入れると、残りの1人は自動で入ります。
           </p>
           {seats.map((id) => {
             const isAuto = id === autoId;
             return (
               <div key={id} className="seat">
-                <span className="seat-name">{name(id)}</span>
+                <label className="seat-name" htmlFor={`score-${id}`}>
+                  {name(id)}
+                </label>
                 <div className="row" style={{ flexWrap: 'nowrap', gap: 4 }}>
                   <button type="button" className="btn sub small" onClick={() => flipSign(id)} title="マイナスにする">
                     ±
                   </button>
                   <input
+                    id={`score-${id}`}
                     inputMode="numeric"
                     className={isAuto ? 'auto' : undefined}
-                    value={isAuto ? String(autoScore) : (scores[id] ?? '')}
+                    value={isAuto ? String(autoScore! / 100) : (scores[id] ?? '')}
                     onChange={(e) => setScore(id, e.target.value)}
-                    placeholder="25000"
+                    onFocus={(e) => e.target.select()}
+                    placeholder={String(session.rules.startPoints / 100)}
                   />
+                  <span className="hundreds">00</span>
                 </div>
               </div>
             );
@@ -592,36 +598,6 @@ function Settlement({
         {session.fee > 0 &&
           ` 収支 ＝ やりとり − 場代。場代も${YEN_UNIT}P単位で、合計が場代とぴったり合うように、いちばん多く打った人で調整します。`}
       </p>
-
-      <Transfers totals={totals.map((t) => ({ id: t.playerId, play: t.play }))} name={name} />
     </section>
-  );
-}
-
-/** 誰が誰にいくら払うか（なるべく少ない回数で）。場代は店に払うので含めない */
-function Transfers({ totals, name }: { totals: { id: string; play: number }[]; name: (id: string) => string }) {
-  const payers = totals.filter((b) => b.play < 0).map((b) => ({ id: b.id, v: b.play })).sort((a, b) => a.v - b.v);
-  const receivers = totals.filter((b) => b.play > 0).map((b) => ({ id: b.id, v: b.play })).sort((a, b) => b.v - a.v);
-
-  const lines: string[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < payers.length && j < receivers.length) {
-    const amount = Math.min(-payers[i].v, receivers[j].v);
-    if (amount > 0) lines.push(`${name(payers[i].id)} → ${name(receivers[j].id)}　${amount.toLocaleString()}P`);
-    payers[i].v += amount;
-    receivers[j].v -= amount;
-    if (payers[i].v === 0) i++;
-    if (receivers[j].v === 0) j++;
-  }
-
-  if (lines.length === 0) return null;
-  return (
-    <div>
-      <div className="label">支払い（場代は別にお店へ）</div>
-      {lines.map((l) => (
-        <div key={l}>{l}</div>
-      ))}
-    </div>
   );
 }
